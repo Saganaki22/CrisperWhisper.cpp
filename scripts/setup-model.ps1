@@ -1,5 +1,6 @@
 param(
     [string]$Model = "nyralabs/CrisperWhisper2.0_large",
+    [string]$Revision = "main",
     [string]$Output = "models/ggml-crisperwhisper-large-f16.bin",
     [switch]$Force
 )
@@ -25,6 +26,7 @@ if ($LASTEXITCODE -ne 0) {
 $arguments = @(
     (Join-Path $projectRoot "tools\convert_hf_to_ggml.py"),
     "--model", $Model,
+    "--revision", $Revision,
     "--output", (Join-Path $projectRoot $Output),
     "--type", "f16"
 )

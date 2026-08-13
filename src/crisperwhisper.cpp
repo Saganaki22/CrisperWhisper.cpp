@@ -1,6 +1,8 @@
 #include "crisperwhisper.h"
 
 #include "audio.h"
+#include "longform.h"
+#include "model_metadata.h"
 #include "whisper.h"
 #include "word_timing.h"
 
@@ -10,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <iostream>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
@@ -89,6 +92,8 @@ struct Model::Impl {
     ContextPtr context{nullptr, &whisper_free};
     mutable ContextPtr timing_context{nullptr, &whisper_free};
     mutable std::vector<whisper_ahead> timing_heads;
+    std::optional<detail::ModelMetadata> metadata;
+    std::unordered_set<int> suppress_tokens = kDefaultSuppressTokens;
     int n_vocab = 0;
 
     int eot = -1;
@@ -110,6 +115,17 @@ struct Model::Impl {
     )
         : model_path(model_path_value),
           model_options(options) {
+        metadata = detail::load_model_metadata(
+            model_path, options.metadata_path
+        );
+        if (metadata && metadata->has_suppress_tokens) {
+            suppress_tokens.clear();
+            suppress_tokens.insert(
+                metadata->suppress_tokens.begin(),
+                metadata->suppress_tokens.end()
+            );
+        }
+
         whisper_context_params params = whisper_context_default_params();
         params.use_gpu = options.use_gpu;
         params.flash_attn = options.flash_attention;
@@ -278,7 +294,7 @@ struct Model::Impl {
         float best_logit = -std::numeric_limits<float>::infinity();
 
         for (int id = 0; id < n_vocab; ++id) {
-            if (kDefaultSuppressTokens.count(id) != 0) {
+            if (suppress_tokens.count(id) != 0) {
                 continue;
             }
             // Match the Python engines: EOT is legal on the first step.
@@ -299,9 +315,33 @@ struct Model::Impl {
         const int heads = whisper_model_n_text_head(context.get());
         const int mels = whisper_model_n_mels(context.get());
 
-        // generation_config.json from each open CrisperWhisper 2.0
-        // checkpoint. These are supervised model-specific heads, not
-        // whisper.cpp's generic DTW presets.
+        if (metadata && metadata->has_alignment_heads) {
+            std::vector<whisper_ahead> selected;
+            selected.reserve(metadata->alignment_heads.size());
+            for (const auto & alignment : metadata->alignment_heads) {
+                if (alignment.layer >= layers || alignment.head >= heads) {
+                    throw std::runtime_error(
+                        "model metadata alignment head (" +
+                        std::to_string(alignment.layer) + ", " +
+                        std::to_string(alignment.head) +
+                        ") is outside this model's decoder shape"
+                    );
+                }
+                selected.push_back({alignment.layer, alignment.head});
+            }
+            return selected;
+        }
+
+        std::cerr
+            << "warning: no revision-aware metadata sidecar was found for "
+            << model_path
+            << "; using legacy July 2026 alignment heads. Reconvert the "
+               "model or download its .metadata.json sidecar for current "
+               "word timestamps.\n";
+
+        // Legacy generation_config.json values used by the original July 2026
+        // conversions. New conversions carry their exact revision-specific
+        // values in a metadata sidecar.
         if (layers == 12 && heads == 12 && mels == 80) {
             return {
                 {7, 8}, {3, 10}, {4, 0}, {7, 4}, {5, 3},
@@ -616,6 +656,18 @@ struct Model::Impl {
         }
         return normalize_transcript_whitespace(text);
     }
+
+    std::vector<std::string> token_pieces(
+        const std::vector<int> & tokens
+    ) const {
+        std::vector<std::string> pieces;
+        pieces.reserve(tokens.size());
+        for (const int token : tokens) {
+            const char * raw = whisper_token_to_str(context.get(), token);
+            pieces.emplace_back(raw == nullptr ? "" : raw);
+        }
+        return pieces;
+    }
 };
 
 Model::Model(const std::string & model_path, const ModelOptions & options)
@@ -676,6 +728,7 @@ TranscriptionResult Model::transcribe(
     result.mode = options.verbatimize_transcript.has_value()
         ? Mode::Verbatimize
         : options.mode;
+    result.longform_strategy = options.longform_strategy;
     result.word_timestamps = options.word_timestamps;
     result.duration_seconds =
         static_cast<double>(audio.size()) / kSampleRate;
@@ -686,6 +739,274 @@ TranscriptionResult Model::transcribe(
     const auto stride_samples = static_cast<std::size_t>(
         std::llround(options.stride_seconds * kSampleRate)
     );
+
+    if (options.longform_strategy != LongformStrategy::Continuation) {
+        struct IndependentChunk {
+            std::size_t start_sample = 0;
+            std::size_t end_sample = 0;
+            std::vector<int> tokens;
+            std::vector<std::string> words;
+            std::vector<detail::AlignedWord> aligned_words;
+        };
+
+        std::vector<IndependentChunk> decoded;
+        std::size_t start_sample = 0;
+        int independent_index = 0;
+        while (start_sample < audio.size()) {
+            const std::size_t end_sample = std::min(
+                start_sample + chunk_samples, audio.size()
+            );
+            const bool is_last = end_sample == audio.size();
+            const auto prompt = impl_->make_prompt(options, "");
+
+            IndependentChunk decoded_chunk;
+            decoded_chunk.start_sample = start_sample;
+            decoded_chunk.end_sample = end_sample;
+            decoded_chunk.tokens = impl_->decode_chunk(
+                audio.data() + start_sample,
+                static_cast<int>(end_sample - start_sample),
+                prompt,
+                options.threads,
+                options.max_new_tokens
+            );
+            decoded_chunk.words = split_words(
+                impl_->decode_text(decoded_chunk.tokens)
+            );
+            if (options.word_timestamps) {
+                decoded_chunk.aligned_words = impl_->align_chunk_words(
+                    audio.data() + start_sample,
+                    static_cast<int>(end_sample - start_sample),
+                    prompt,
+                    decoded_chunk.tokens,
+                    options.threads
+                );
+            }
+
+            ChunkResult chunk;
+            chunk.index = independent_index;
+            chunk.start_seconds =
+                static_cast<double>(start_sample) / kSampleRate;
+            chunk.end_seconds =
+                static_cast<double>(end_sample) / kSampleRate;
+            chunk.text = join_words(
+                decoded_chunk.words, 0, decoded_chunk.words.size()
+            );
+            chunk.is_last = is_last;
+            if (options.word_timestamps) {
+                const double chunk_duration =
+                    static_cast<double>(end_sample - start_sample) /
+                    kSampleRate;
+                for (const auto & word : decoded_chunk.aligned_words) {
+                    if (!word.start_seconds.has_value() ||
+                        !word.end_seconds.has_value()) {
+                        continue;
+                    }
+                    const double word_start = chunk.start_seconds +
+                        std::clamp(
+                            *word.start_seconds, 0.0, chunk_duration
+                        );
+                    const double word_end = chunk.start_seconds +
+                        std::clamp(
+                            *word.end_seconds, 0.0, chunk_duration
+                        );
+                    chunk.words.push_back({
+                        word.word, word_start,
+                        std::max(word_start, word_end),
+                    });
+                }
+            }
+            decoded.push_back(std::move(decoded_chunk));
+            result.chunks.push_back(std::move(chunk));
+
+            if (is_last) {
+                break;
+            }
+            start_sample += stride_samples;
+            ++independent_index;
+        }
+
+        const double overlap_seconds =
+            options.chunk_seconds - options.stride_seconds;
+        if (options.longform_strategy == LongformStrategy::ChunkedLcs) {
+            if (options.word_timestamps) {
+                std::vector<detail::AlignedWord> merged;
+                for (std::size_t chunk_index = 0;
+                     chunk_index < decoded.size();
+                     ++chunk_index) {
+                    std::vector<detail::AlignedWord> lifted =
+                        decoded[chunk_index].aligned_words;
+                    const double offset =
+                        static_cast<double>(
+                            decoded[chunk_index].start_sample
+                        ) / kSampleRate;
+                    for (auto & word : lifted) {
+                        if (word.start_seconds.has_value()) {
+                            word.start_seconds =
+                                *word.start_seconds + offset;
+                        }
+                        if (word.end_seconds.has_value()) {
+                            word.end_seconds = *word.end_seconds + offset;
+                        }
+                    }
+                    if (chunk_index == 0) {
+                        merged = std::move(lifted);
+                    } else {
+                        const auto stitch = detail::stitch_aligned_words(
+                            merged, lifted, overlap_seconds
+                        );
+                        result.chunks[chunk_index].stitch_lcs_length =
+                            stitch.lcs_length;
+                        result.chunks[chunk_index].stitch_lcs_words =
+                            stitch.lcs_words;
+                    }
+                }
+                std::vector<std::string> words;
+                words.reserve(merged.size());
+                for (const auto & word : merged) {
+                    words.push_back(word.word);
+                }
+                result.text = join_words(words, 0, words.size());
+                detail::monotonize_words(merged);
+                for (const auto & word : merged) {
+                    if (!word.start_seconds.has_value() ||
+                        !word.end_seconds.has_value()) {
+                        continue;
+                    }
+                    result.words.push_back({
+                        word.word,
+                        *word.start_seconds,
+                        std::max(*word.start_seconds, *word.end_seconds),
+                    });
+                }
+            } else {
+                std::vector<std::string> merged;
+                for (std::size_t chunk_index = 0;
+                     chunk_index < decoded.size();
+                     ++chunk_index) {
+                    if (chunk_index == 0) {
+                        merged = decoded[chunk_index].words;
+                    } else {
+                        const auto stitch = detail::stitch_words(
+                            merged,
+                            decoded[chunk_index].words,
+                            overlap_seconds
+                        );
+                        result.chunks[chunk_index].stitch_lcs_length =
+                            stitch.lcs_length;
+                        result.chunks[chunk_index].stitch_lcs_words =
+                            stitch.lcs_words;
+                    }
+                }
+                result.text = join_words(merged, 0, merged.size());
+            }
+        } else {
+            std::vector<std::vector<int>> sequences;
+            sequences.reserve(decoded.size());
+            for (const auto & chunk : decoded) {
+                sequences.push_back(chunk.tokens);
+            }
+            const auto merged = detail::merge_token_sequences(sequences);
+            std::vector<int> merged_tokens;
+            merged_tokens.reserve(merged.size());
+            for (const auto & token : merged) {
+                merged_tokens.push_back(token.token);
+            }
+            result.text = impl_->decode_text(merged_tokens);
+
+            if (options.word_timestamps) {
+                std::vector<std::vector<std::optional<std::size_t>>>
+                    token_to_word(decoded.size());
+                for (std::size_t chunk_index = 0;
+                     chunk_index < decoded.size();
+                     ++chunk_index) {
+                    const auto groups = detail::group_tokens_into_words(
+                        decoded[chunk_index].tokens,
+                        impl_->token_pieces(decoded[chunk_index].tokens)
+                    );
+                    auto & mapping = token_to_word[chunk_index];
+                    mapping.resize(decoded[chunk_index].tokens.size());
+                    for (std::size_t word_index = 0;
+                         word_index < groups.token_indices.size();
+                         ++word_index) {
+                        for (const std::size_t token_index :
+                             groups.token_indices[word_index]) {
+                            mapping[token_index] = word_index;
+                        }
+                    }
+                }
+
+                const auto merged_groups = detail::group_tokens_into_words(
+                    merged_tokens, impl_->token_pieces(merged_tokens)
+                );
+                for (std::size_t word_index = 0;
+                     word_index < merged_groups.token_indices.size();
+                     ++word_index) {
+                    const auto & group =
+                        merged_groups.token_indices[word_index];
+                    if (group.empty()) {
+                        continue;
+                    }
+                    const auto timing_at = [&](
+                        const std::size_t merged_index,
+                        const bool want_start
+                    ) -> std::optional<double> {
+                        const auto & provenance = merged[merged_index];
+                        if (provenance.chunk_index >= decoded.size() ||
+                            provenance.original_index >=
+                                token_to_word[provenance.chunk_index].size()) {
+                            return std::nullopt;
+                        }
+                        const auto source_word =
+                            token_to_word[provenance.chunk_index]
+                                [provenance.original_index];
+                        if (!source_word.has_value() ||
+                            *source_word >= decoded[provenance.chunk_index]
+                                .aligned_words.size()) {
+                            return std::nullopt;
+                        }
+                        const auto & aligned = decoded[provenance.chunk_index]
+                            .aligned_words[*source_word];
+                        const auto local = want_start
+                            ? aligned.start_seconds
+                            : aligned.end_seconds;
+                        if (!local.has_value()) {
+                            return std::nullopt;
+                        }
+                        return *local + static_cast<double>(
+                            decoded[provenance.chunk_index].start_sample
+                        ) / kSampleRate;
+                    };
+
+                    const auto word_start = timing_at(group.front(), true);
+                    const auto word_end = timing_at(group.back(), false);
+                    if (!word_start.has_value() || !word_end.has_value()) {
+                        continue;
+                    }
+                    result.words.push_back({
+                        merged_groups.text[word_index],
+                        *word_start,
+                        std::max(*word_start, *word_end),
+                    });
+                }
+                for (std::size_t i = 1; i < result.words.size(); ++i) {
+                    if (result.words[i].start_seconds <
+                        result.words[i - 1].end_seconds) {
+                        result.words[i].start_seconds =
+                            result.words[i - 1].end_seconds;
+                        result.words[i].end_seconds = std::max(
+                            result.words[i].start_seconds,
+                            result.words[i].end_seconds
+                        );
+                    }
+                }
+            }
+        }
+
+        result.processing_seconds = std::chrono::duration<double>(
+            std::chrono::steady_clock::now() - started
+        ).count();
+        return result;
+    }
 
     std::vector<std::string> confirmed_words;
     std::size_t start = 0;
@@ -846,6 +1167,18 @@ const char * mode_name(const Mode mode) {
         return "intended";
     case Mode::Verbatimize:
         return "verbatimize";
+    }
+    return "unknown";
+}
+
+const char * longform_strategy_name(const LongformStrategy strategy) {
+    switch (strategy) {
+    case LongformStrategy::Continuation:
+        return "continuation";
+    case LongformStrategy::ChunkedLcs:
+        return "chunked-lcs";
+    case LongformStrategy::TokenLcs:
+        return "token-lcs";
     }
     return "unknown";
 }

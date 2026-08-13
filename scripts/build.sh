@@ -69,7 +69,7 @@ if [[ "$cuda" == "on" ]]; then
     # One release binary covers Ampere RTX 30, Ada RTX 40, and Blackwell
     # RTX 50 cards. Override for a narrower build with CUDA_ARCHITECTURES=...
     configure+=(
-        "-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES:-86;89;120}"
+        "-DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES:-86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real}"
     )
 else
     configure+=(-DCRISPERWHISPER_CUDA=OFF)

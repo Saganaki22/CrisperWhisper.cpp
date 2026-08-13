@@ -86,6 +86,24 @@ Options parse_args(int argc, char ** argv) {
         } else if (arg == "--drop-words") {
             options.transcription.drop_words =
                 std::stoi(next_value(i, argc, argv, arg));
+        } else if (arg == "--longform-strategy") {
+            const std::string strategy = next_value(i, argc, argv, arg);
+            if (strategy == "continuation") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::Continuation;
+            } else if (strategy == "chunked-lcs" ||
+                       strategy == "chunked_lcs") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::ChunkedLcs;
+            } else if (strategy == "token-lcs" ||
+                       strategy == "token_lcs") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::TokenLcs;
+            } else {
+                throw std::invalid_argument(
+                    "unknown --longform-strategy value"
+                );
+            }
         } else if (arg == "-h" || arg == "--help") {
             std::cout
                 << "Usage: crisper-whisper-bench --model MODEL "

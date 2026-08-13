@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 
 project(
     CrisperWhisperCpp
-    VERSION 1.1.1
+    VERSION 1.2.0
     DESCRIPTION "Native C++ inference for CrisperWhisper 2.0"
     LANGUAGES C CXX
 )
@@ -116,7 +116,9 @@ FetchContent_Declare(
     whisper_cpp
     GIT_REPOSITORY https://github.com/ggml-org/whisper.cpp.git
     GIT_TAG 080bbbe85230f624f0b52127f1ae1218247989f9
-    GIT_SHALLOW TRUE
+    # GIT_TAG is an immutable commit rather than a branch or tag. A shallow
+    # clone can no longer resolve this object reliably on fresh builders.
+    GIT_SHALLOW FALSE
     PATCH_COMMAND
         ${CMAKE_COMMAND}
         -DWHISPER_SOURCE_DIR=<SOURCE_DIR>
@@ -125,9 +127,30 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(whisper_cpp)
 
+# CUDA's argsort translation unit generates a multi-megabyte host-side fatbin
+# registration array when many architectures are embedded. MSVC /O2 can spend
+# close to an hour optimizing that inert byte array. Disable host optimization
+# only for this one generated registration unit; nvcc/ptxas device optimization
+# and every GPU kernel remain unchanged.
+if(MSVC AND CRISPERWHISPER_CUDA)
+    get_target_property(_CRISPERWHISPER_CUDA_SOURCES ggml-cuda SOURCES)
+    foreach(_source IN LISTS _CRISPERWHISPER_CUDA_SOURCES)
+        if(_source MATCHES "(^|[/\\\\])argsort\\.cu$")
+            set_source_files_properties(
+                "${_source}"
+                TARGET_DIRECTORY ggml-cuda
+                PROPERTIES
+                    COMPILE_OPTIONS "-Xcompiler=/Od;-Xcompiler=/Ob0"
+            )
+        endif()
+    endforeach()
+endif()
+
 add_library(crisperwhisper STATIC
     src/audio.cpp
     src/crisperwhisper.cpp
+    src/longform.cpp
+    src/model_metadata.cpp
     src/word_timing.cpp
 )
 
@@ -175,6 +198,26 @@ if(CRISPERWHISPER_BUILD_TESTS)
         PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     )
     add_test(NAME crisperwhisper-text COMMAND crisperwhisper-tests)
+
+    add_executable(
+        crisperwhisper-metadata-tests
+        tests/cpp/test_model_metadata.cpp
+    )
+    target_link_libraries(
+        crisperwhisper-metadata-tests PRIVATE crisperwhisper
+    )
+    target_include_directories(
+        crisperwhisper-metadata-tests
+        PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    set_target_properties(
+        crisperwhisper-metadata-tests
+        PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+    add_test(
+        NAME crisperwhisper-model-metadata
+        COMMAND crisperwhisper-metadata-tests
+    )
 endif()
 
 if(CRISPERWHISPER_BUILD_BENCHMARKS)

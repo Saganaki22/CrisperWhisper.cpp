@@ -9,7 +9,7 @@ on:
       tag:
         description: Existing release tag to package
         required: true
-        default: v1.1.1
+        default: v1.2.0
       linux_cuda_only:
         description: Build and publish only the Linux x64 CUDA package
         required: true
@@ -121,6 +121,9 @@ jobs:
           curl --location --fail --retry 3 \
             --output .arm-smoke/ggml-crisperwhisper-turbo-f16.bin \
             "https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-turbo-f16.bin?download=true"
+          curl --location --fail --retry 3 \
+            --output .arm-smoke/ggml-crisperwhisper-turbo-f16.bin.metadata.json \
+            "https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-turbo-f16.bin.metadata.json?download=true"
 
       - name: Create ARM64 repeated-speech regression audio
         if: matrix.platform == 'linux-arm64'
@@ -149,6 +152,7 @@ jobs:
             --file .arm-smoke/jfk-5x.wav \
             --mode verbatim \
             --language en \
+            --longform-strategy chunked-lcs \
             --word-timestamps \
             --json > .arm-smoke/result.json
           python3 - <<'PY'
@@ -235,23 +239,23 @@ jobs:
   cuda-package:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.linux_cuda_only }}
     runs-on: windows-2022
-    name: windows-x64 / CUDA RTX 30-40-50
+    name: windows-x64 / CUDA SM 86-121
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
 
-      - name: Install CUDA Toolkit 12.8
+      - name: Install CUDA Toolkit 13.0
         uses: Jimver/cuda-toolkit@3d45d157f327c09c04b50ee6ccdea2d9d017ec76 # v0.2.35
         with:
-          cuda: "12.8.1"
+          cuda: "13.0.2"
           method: network
           sub-packages: >-
             ["nvcc", "cudart", "cublas", "cublas_dev", "thrust",
             "nvjitlink"]
           use-github-cache: false
           use-local-cache: false
-          log-file-suffix: windows-cuda-12.8.1
+          log-file-suffix: windows-cuda-13.0.2
 
       - name: Build and test CUDA release
         shell: pwsh
@@ -259,7 +263,7 @@ jobs:
           ./scripts/build.ps1 `
             -BuildDirectory build `
             -Configuration Release `
-            -CudaArchitectures "86;89;120" `
+            -CudaArchitectures "86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real" `
             -CpuProfile balance
 
       - name: Stage Windows CUDA package
@@ -267,19 +271,19 @@ jobs:
         run: >-
           ./scripts/package-windows.ps1
           -BuildDirectory build
-          -Variant cuda-rtx30-40-50
+          -Variant cuda-sm86-sm121
           -Version $env:RELEASE_TAG
           -OutputDirectory package
 
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-x64-cuda-rtx30-40-50
+          name: windows-x64-cuda-sm86-sm121
           path: package/*.zip
           if-no-files-found: error
 
   linux-cuda-package:
     runs-on: ubuntu-22.04
-    name: linux-x64 / CUDA RTX 30-40-50
+    name: linux-x64 / CUDA SM 86-121
     steps:
       - uses: actions/checkout@v7
         with:
@@ -291,10 +295,10 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || env.RELEASE_TAG }}
           path: .release-metadata
 
-      - name: Install CUDA Toolkit 12.8
+      - name: Install CUDA Toolkit 13.0
         uses: Jimver/cuda-toolkit@3d45d157f327c09c04b50ee6ccdea2d9d017ec76 # v0.2.35
         with:
-          cuda: "12.8.1"
+          cuda: "13.0.2"
           method: network
           sub-packages: >-
             ["nvcc", "cudart", "cudart-dev", "driver-dev", "cccl"]
@@ -303,7 +307,7 @@ jobs:
             "libnvjitlink-dev"]
           use-github-cache: false
           use-local-cache: false
-          log-file-suffix: linux-cuda-12.8.1
+          log-file-suffix: linux-cuda-13.0.2
 
       - name: Install packaging tool
         shell: bash
@@ -318,7 +322,7 @@ jobs:
             -DCRISPERWHISPER_CPU_PROFILE=balance \
             -DCRISPERWHISPER_BUILD_TESTS=ON \
             -DCRISPERWHISPER_BUILD_BENCHMARKS=OFF \
-            -DCMAKE_CUDA_ARCHITECTURES="86;89;120" \
+            -DCMAKE_CUDA_ARCHITECTURES="86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real" \
             -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++"
           cmake --build build --config Release --parallel 2
           ctest --test-dir build -C Release --output-on-failure
@@ -326,7 +330,7 @@ jobs:
       - name: Stage and verify Linux CUDA package
         shell: bash
         run: |
-          package="crisperwhisper-${RELEASE_TAG}-linux-x64-cuda-rtx30-40-50"
+          package="crisperwhisper-${RELEASE_TAG}-linux-x64-cuda-sm86-sm121"
           package_dir="package/${package}"
           mkdir -p "${package_dir}/lib" "${package_dir}/samples"
 
@@ -342,20 +346,28 @@ jobs:
             "${package_dir}/samples/"
 
           cuda_library_dir="${CUDA_PATH}/targets/x86_64-linux/lib"
-          for soname in \
-            libcudart.so.12 \
-            libcublas.so.12 \
-            libcublasLt.so.12 \
-            libnvJitLink.so.12
+          for stem in libcudart libcublas libcublasLt libnvJitLink
           do
             source_path="$(
-              find "${cuda_library_dir}" -name "${soname}" -print -quit
+              find "${cuda_library_dir}" \
+                \( -name "${stem}.so" -o -name "${stem}.so.*" \) \
+                -print -quit
             )"
             if [[ -z "${source_path}" ]]; then
-              echo "Required CUDA runtime library was not found: ${soname}" >&2
+              echo "Required CUDA runtime library was not found: ${stem}" >&2
               exit 1
             fi
-            cp -L "${source_path}" "${package_dir}/lib/${soname}"
+            resolved_path="$(readlink -f "${source_path}")"
+            soname="$(
+              readelf --dynamic "${resolved_path}" |
+                sed -nE 's/.*Library soname: \[([^]]+)\].*/\1/p' |
+                head -1
+            )"
+            if [[ -z "${soname}" ]]; then
+              echo "Could not read the SONAME for ${resolved_path}." >&2
+              exit 1
+            fi
+            cp -L "${resolved_path}" "${package_dir}/lib/${soname}"
           done
 
           cat > "${package_dir}/NVIDIA-CUDA-RUNTIME-NOTICE.txt" <<'EOF'
@@ -364,7 +376,7 @@ jobs:
           the NVIDIA CUDA Toolkit End User License Agreement:
           https://docs.nvidia.com/cuda/eula/index.html
 
-          An NVIDIA display driver compatible with CUDA 12.8 is required.
+          NVIDIA driver 580 or newer (CUDA 13.x compatible) is required.
           The CUDA Toolkit is not required to run this prebuilt package.
           EOF
 
@@ -386,11 +398,13 @@ jobs:
             printf '%s\n' "${unexpected_missing}" >&2
             exit 1
           fi
-          for soname in \
-            libcudart.so.12 \
-            libcublas.so.12 \
-            libcublasLt.so.12
+          for stem in libcudart libcublas libcublasLt
           do
+            soname="$(
+              find "${package_dir}/lib" -name "${stem}.so.*" \
+                -printf '%f\n' |
+                head -1
+            )"
             if ! grep -F "${package_dir}/lib/${soname}" \
               <<<"${dependency_report}" >/dev/null
             then
@@ -441,7 +455,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-x64-cuda-rtx30-40-50
+          name: linux-x64-cuda-sm86-sm121
           path: package/*.zip
           if-no-files-found: error
 

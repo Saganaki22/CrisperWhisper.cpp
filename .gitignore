@@ -3,9 +3,10 @@ __pycache__/
 dist/
 build/
 build-*/
-artifacts/
+artifacts*/
 .pytest_cache/
 .venv/
 .venv-benchmark/
 models/*.bin
 models/*.partial
+models/*.metadata.json

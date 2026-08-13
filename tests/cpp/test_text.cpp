@@ -1,4 +1,5 @@
 #include "crisperwhisper.h"
+#include "longform.h"
 #include "word_timing.h"
 
 #include <cassert>
@@ -89,6 +90,45 @@ int main() {
 
     crisperwhisper::TranscriptionOptions default_options;
     assert(!default_options.word_timestamps);
+    assert(
+        default_options.longform_strategy ==
+        crisperwhisper::LongformStrategy::Continuation
+    );
+
+    const auto lcs =
+        crisperwhisper::detail::longest_common_contiguous_words(
+            {"ask", "not", "what", "your", "country"},
+            {"WHAT", "your", "country", "can", "do"}
+        );
+    assert(lcs.start_left == 2);
+    assert(lcs.start_right == 0);
+    assert(lcs.length == 3);
+
+    std::vector<std::string> word_stitch = {
+        "copy1", "ask", "not", "what", "your", "country",
+    };
+    const auto stitched = crisperwhisper::detail::stitch_words(
+        word_stitch,
+        {"what", "your", "country", "copy2", "ask", "not"},
+        4.0
+    );
+    assert(stitched.lcs_length == 3);
+    assert(stitched.lcs_words == "what your country");
+    assert(word_stitch == std::vector<std::string>({
+        "copy1", "ask", "not", "what", "your", "country",
+        "copy2", "ask", "not",
+    }));
+
+    const auto token_stitch =
+        crisperwhisper::detail::merge_token_sequences({
+            {10, 11, 12, 13},
+            {12, 13, 14, 15},
+        });
+    assert(token_stitch.size() == 6);
+    assert(token_stitch[0].token == 10);
+    assert(token_stitch[4].token == 14);
+    assert(token_stitch[4].chunk_index == 1);
+    assert(token_stitch[4].original_index == 2);
 
     assert(
         crisperwhisper::detail::duplicate_prefix_words(

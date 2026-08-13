@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -89,10 +90,14 @@ def load_json(path: Path) -> dict:
         return json.load(handle)
 
 
-def resolve_model(model: str, cache_dir: str | None) -> Path:
+def resolve_model(
+    model: str,
+    cache_dir: str | None,
+    revision: str | None,
+) -> tuple[Path, str]:
     local = Path(model).expanduser()
     if local.is_dir():
-        return local.resolve()
+        return local.resolve(), revision or "local"
 
     try:
         from huggingface_hub import snapshot_download
@@ -102,10 +107,14 @@ def resolve_model(model: str, cache_dir: str | None) -> Path:
             "Install requirements-convert.txt in a virtual environment."
         ) from error
 
-    print(f"Downloading {model} from Hugging Face (weights are about 3.1 GB)...")
-    return Path(
+    requested_revision = revision or "main"
+    print(
+        f"Downloading {model}@{requested_revision} from Hugging Face..."
+    )
+    snapshot = Path(
         snapshot_download(
             repo_id=model,
+            revision=requested_revision,
             cache_dir=cache_dir,
             allow_patterns=[
                 "*.json",
@@ -118,6 +127,71 @@ def resolve_model(model: str, cache_dir: str | None) -> Path:
             ],
         )
     )
+    resolved_revision = (
+        snapshot.name
+        if re.fullmatch(r"[0-9a-f]{40}", snapshot.name)
+        else requested_revision
+    )
+    print(f"Resolved source revision: {resolved_revision}")
+    return snapshot, resolved_revision
+
+
+def metadata_path_for_model(output_path: Path) -> Path:
+    return Path(str(output_path) + ".metadata.json")
+
+
+def write_model_metadata(
+    model_dir: Path,
+    output_path: Path,
+    source_model: str,
+    source_revision: str,
+    output_dtype: str,
+    metadata_output: Path | None = None,
+) -> Path:
+    generation_config_path = model_dir / "generation_config.json"
+    if not generation_config_path.exists():
+        raise FileNotFoundError(
+            "checkpoint is missing generation_config.json; revision-aware "
+            "alignment metadata cannot be created"
+        )
+    generation_config = load_json(generation_config_path)
+    alignment_heads = generation_config.get("alignment_heads")
+    suppress_tokens = generation_config.get("suppress_tokens")
+    if not isinstance(alignment_heads, list) or not alignment_heads:
+        raise ValueError(
+            "generation_config.json has no usable alignment_heads"
+        )
+    if not isinstance(suppress_tokens, list):
+        raise ValueError(
+            "generation_config.json has no usable suppress_tokens"
+        )
+
+    metadata = {
+        "format": "crisperwhisper.cpp-model-metadata",
+        "format_version": 1,
+        "source_model": source_model,
+        "source_revision": source_revision,
+        "conversion_type": output_dtype,
+        "alignment_heads": alignment_heads,
+        "suppress_tokens": suppress_tokens,
+    }
+    destination = (
+        metadata_output.expanduser().resolve()
+        if metadata_output is not None
+        else metadata_path_for_model(output_path)
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    partial = destination.with_suffix(destination.suffix + ".partial")
+    try:
+        with partial.open("w", encoding="utf-8", newline="\n") as handle:
+            json.dump(metadata, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
+    except BaseException:
+        print(f"Metadata write interrupted; partial file kept at {partial}")
+        raise
+    os.replace(partial, destination)
+    print(f"Wrote revision-aware model metadata: {destination}")
+    return destination
 
 
 def read_safetensors_header(path: Path) -> tuple[int, dict]:
@@ -420,6 +494,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--type", choices=("f16", "f32"), default="f16"
     )
+    parser.add_argument(
+        "--revision",
+        help=(
+            "Hugging Face revision to convert. Use a full commit SHA for "
+            "reproducible published models; defaults to main."
+        ),
+    )
+    parser.add_argument(
+        "--metadata-output",
+        type=Path,
+        help=(
+            "Metadata sidecar path. Defaults to "
+            "<output>.metadata.json."
+        ),
+    )
     parser.add_argument("--cache-dir")
     parser.add_argument(
         "--mel-filters",
@@ -437,9 +526,19 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     output = args.output.expanduser().resolve()
-    if output.exists() and not args.force:
+    metadata_output = (
+        args.metadata_output.expanduser().resolve()
+        if args.metadata_output
+        else metadata_path_for_model(output)
+    )
+    existing = [
+        path for path in (output, metadata_output) if path.exists()
+    ]
+    if existing and not args.force:
         print(
-            f"Refusing to replace existing model: {output}\n"
+            "Refusing to replace existing conversion output: "
+            + ", ".join(str(path) for path in existing)
+            + "\n"
             "Pass --force if replacement is intentional.",
             file=sys.stderr,
         )
@@ -449,7 +548,9 @@ def main() -> int:
         "CrisperWhisper model weights use Nyra's non-commercial research "
         "license; see the model repository's LICENSE.md."
     )
-    model_dir = resolve_model(args.model, args.cache_dir)
+    model_dir, resolved_revision = resolve_model(
+        args.model, args.cache_dir, args.revision
+    )
     filters = (
         args.mel_filters.expanduser().resolve()
         if args.mel_filters
@@ -458,6 +559,14 @@ def main() -> int:
         )
     )
     write_model(model_dir, output, args.type, filters)
+    write_model_metadata(
+        model_dir=model_dir,
+        output_path=output,
+        source_model=args.model,
+        source_revision=resolved_revision,
+        output_dtype=args.type,
+        metadata_output=metadata_output,
+    )
     return 0
 
 

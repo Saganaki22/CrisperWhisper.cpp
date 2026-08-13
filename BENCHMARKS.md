@@ -1,19 +1,19 @@
 # CrisperWhisper.cpp Benchmarks
 
-Generated 2026-07-27T15:18:22.063248+00:00 on Windows with NVIDIA GeForce RTX 5090, 32607 MiB.
+Generated 2026-08-13T20:33:24.440439+00:00 on Windows with NVIDIA GeForce RTX 5090, 32607 MiB.
 
 | Scenario | C++/ggml | Python/Transformers | C++ speedup | C++ RTF | Python RTF | Transcript agreement |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Cold start + 11s audio | 3.586 s | 14.297 s | 3.99x | — | — | Exact |
-| Warm 11s audio | 0.462 s | 1.952 s | 4.23x | 0.0420 | 0.1774 | Exact |
-| Warm synthetic long-form 55s audio | 2.065 s | 6.190 s | 3.00x | 0.0375 | 0.1125 | Exact |
+| Cold start + 11s audio | 3.605 s | 21.745 s | 6.03x | — | — | Exact |
+| Warm 11s audio | 0.541 s | 1.921 s | 3.55x | 0.0492 | 0.1746 | Exact |
+| Warm synthetic long-form 55s audio | 5.703 s | 23.927 s | 4.20x | 0.1037 | 0.4350 | WER 4.5% |
 
 ## Model loading
 
 | Engine | Median model-load time |
 | --- | ---: |
-| C++ / ggml CUDA | 2.759 s |
-| Python / Transformers CUDA | 8.236 s |
+| C++ / ggml CUDA | 2.649 s |
+| Python / Transformers CUDA | 15.051 s |
 
 ## Methodology
 
@@ -29,11 +29,10 @@ Generated 2026-07-27T15:18:22.063248+00:00 on Windows with NVIDIA GeForce RTX 50
   The operating-system file cache is not purged between runs.
 - Warm short audio is median of 5 measured calls after one
   unmeasured warm-up with the model kept loaded.
-- Long-form is a synthetic 55-second repetition of the bundled
-  [`samples/jfk.wav`](samples/jfk.wav) from whisper.cpp, used for reproducible
-  timing rather than as a natural-speech quality test. It uses 30-second
-  chunks, 26-second stride, 12 context words, and two boundary words. It is
-  the median of 3 calls after one warm-up.
+- Long-form is a synthetic 55-second repetition of `jfk.wav`,
+  used for reproducible timing rather than as a natural-speech quality test. It uses
+  30-second chunks, 26-second stride, 12 context words, and two boundary words.
+  It is the median of 3 calls after one warm-up.
 - RTF is call wall time divided by audio duration; lower is better.
 - The Windows Python comparison uses Transformers because Nyra's custom
   CTranslate2 wheel is currently published for Linux only.

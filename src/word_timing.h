@@ -13,6 +13,16 @@ struct AlignedWord {
     std::optional<double> end_seconds;
 };
 
+struct TokenWordGroups {
+    std::vector<std::vector<std::size_t>> token_indices;
+    std::vector<std::string> text;
+};
+
+TokenWordGroups group_tokens_into_words(
+    const std::vector<int> & token_ids,
+    const std::vector<std::string> & token_pieces
+);
+
 // Port of CrisperWhisper's supervised cross-attention word aligner.
 //
 // attention is row-major [token_count, attention_frames].

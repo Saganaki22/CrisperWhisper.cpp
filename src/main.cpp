@@ -29,6 +29,7 @@ struct CliOptions {
         << " --model MODEL.bin --file AUDIO [options]\n\n"
         << "Required:\n"
         << "  -m, --model PATH          Converted ggml model\n"
+        << "  --model-metadata PATH     Override MODEL.bin.metadata.json\n"
         << "  -f, --file PATH           Audio; auto downmix/resample to 16 kHz mono\n\n"
         << "Recognition:\n"
         << "  --mode MODE               verbatim (default) or intended\n"
@@ -40,6 +41,8 @@ struct CliOptions {
         << "  --word-timestamps         Supervised per-word timestamps\n"
         << "  -t, --threads N           CPU worker threads\n\n"
         << "Long audio:\n"
+        << "  --longform-strategy NAME  continuation (default), chunked-lcs,\n"
+        << "                            or token-lcs\n"
         << "  --chunk-seconds N         Window length, max 30 (default: 30)\n"
         << "  --stride-seconds N        Window advance (default: 26)\n"
         << "  --context-words N         Continuation words (default: 12)\n"
@@ -93,6 +96,9 @@ CliOptions parse_args(int argc, char ** argv) {
             options.model = next_value(i, argc, argv, arg);
         } else if (arg == "-f" || arg == "--file") {
             options.audio = next_value(i, argc, argv, arg);
+        } else if (arg == "--model-metadata") {
+            options.model_options.metadata_path =
+                next_value(i, argc, argv, arg);
         } else if (arg == "--mode") {
             const auto mode = next_value(i, argc, argv, arg);
             if (mode == "verbatim") {
@@ -123,6 +129,25 @@ CliOptions parse_args(int argc, char ** argv) {
                 std::stoi(next_value(i, argc, argv, arg));
         } else if (arg == "--word-timestamps") {
             options.transcription.word_timestamps = true;
+        } else if (arg == "--longform-strategy") {
+            const auto strategy = next_value(i, argc, argv, arg);
+            if (strategy == "continuation") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::Continuation;
+            } else if (strategy == "chunked-lcs" ||
+                       strategy == "chunked_lcs") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::ChunkedLcs;
+            } else if (strategy == "token-lcs" ||
+                       strategy == "token_lcs") {
+                options.transcription.longform_strategy =
+                    crisperwhisper::LongformStrategy::TokenLcs;
+            } else {
+                throw std::invalid_argument(
+                    "--longform-strategy must be continuation, "
+                    "chunked-lcs, or token-lcs"
+                );
+            }
         } else if (arg == "-t" || arg == "--threads") {
             options.transcription.threads =
                 std::stoi(next_value(i, argc, argv, arg));
@@ -232,6 +257,11 @@ void print_json(const crisperwhisper::TranscriptionResult & result) {
               << "\",\n"
               << "  \"mode\": \"" << crisperwhisper::mode_name(result.mode)
               << "\",\n"
+              << "  \"longform_strategy\": \""
+              << crisperwhisper::longform_strategy_name(
+                     result.longform_strategy
+                 )
+              << "\",\n"
               << "  \"duration\": " << result.duration_seconds << ",\n"
               << "  \"processing_time\": " << result.processing_seconds
               << ",\n";
@@ -251,6 +281,13 @@ void print_json(const crisperwhisper::TranscriptionResult & result) {
             << "\", \"context\": \"" << json_escape(chunk.context)
             << "\", \"is_last\": "
             << (chunk.is_last ? "true" : "false");
+        if (chunk.stitch_lcs_length > 0) {
+            std::cout
+                << ", \"stitch_lcs_length\": "
+                << chunk.stitch_lcs_length
+                << ", \"stitch_lcs_words\": \""
+                << json_escape(chunk.stitch_lcs_words) << "\"";
+        }
         if (result.word_timestamps) {
             std::cout << ", \"words\": ";
             print_json_words(chunk.words, "    ");

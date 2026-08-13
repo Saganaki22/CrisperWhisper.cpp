@@ -2,7 +2,7 @@ param(
     [switch]$Cpu,
     [string]$BuildDirectory = "build",
     [string]$Configuration = "Release",
-    [string]$CudaArchitectures = "86;89;120",
+    [string]$CudaArchitectures = "86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real",
     [ValidateSet("portable", "balance", "fast")]
     [string]$CpuProfile = "balance"
 )

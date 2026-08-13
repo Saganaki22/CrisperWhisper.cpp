@@ -3,11 +3,15 @@
 This repository now includes a native C++ inference path for the open
 CrisperWhisper 2.0 checkpoints.  It uses ggml and whisper.cpp for CPU/CUDA
 tensor execution, while keeping CrisperWhisper's custom mode prompts and
-continuation-style long-audio decoding.
+continuation, word-LCS, and token-LCS long-audio decoding.
 
 Python is used only once to download and convert a Hugging Face safetensors
 checkpoint.  The resulting CLI and C++ library have no Python runtime
 dependency.
+
+Each new conversion also writes `MODEL.bin.metadata.json`. Keep it beside the
+GGML file so the runtime uses the exact source revision's alignment heads and
+generation suppression list; the CLI discovers it automatically.
 
 ## What works
 
@@ -17,8 +21,8 @@ dependency.
 - CPU fallback.
 - Linux ARM64 portable CPU release with native compilation, unit tests, a
   Turbo-model long-form timestamp regression, and Orange Pi 5 Pro validation.
-- Audio longer than 30 seconds using 30-second windows, 26-second stride,
-  12-word continuation context, and boundary re-coverage.
+- Audio longer than 30 seconds with selectable continuation, word-LCS, and
+  token-LCS stitching.
 - Verbatimize prompts.
 - Hotword prompts (effective on Pro checkpoints).
 - Reusable `crisperwhisper::Model` C++ API.
@@ -64,12 +68,15 @@ Build for the detected NVIDIA GPU:
 .\scripts\build.ps1
 ```
 
-The default CUDA build embeds architectures `86;89;120`, covering RTX 3090,
-RTX 4090, and RTX 5090-class GPUs in one executable. This universal target
-requires CUDA Toolkit 12.8 or newer. To target only one:
+The default CUDA build embeds architectures
+`86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real`,
+native device code for every CUDA 13 target from SM 86 through SM 121
+inclusive. It covers RTX 3090, RTX 4090, RTX 5090, and supported
+workstation/data-center GPUs in between without redundant PTX copies. To
+target only one:
 
 ```powershell
-.\scripts\build.ps1 -CudaArchitectures "120"
+.\scripts\build.ps1 -CudaArchitectures "120-real"
 ```
 
 Or build CPU-only:
@@ -132,6 +139,22 @@ load a second context with Flash Attention disabled and perform one
 teacher-forced alignment pass, since the fused kernel does not expose the
 cross-attention probabilities needed by CrisperWhisper's supervised aligner.
 Omitting `--word-timestamps` avoids that pass and its additional model memory.
+
+Repeated speech near a long-audio seam:
+
+```powershell
+.\build\bin\crisper-whisper.exe `
+  -m .\models\ggml-crisperwhisper-large-f16.bin `
+  -f .\meeting.wav `
+  --longform-strategy chunked-lcs `
+  --word-timestamps `
+  --json
+```
+
+`chunked-lcs` preserved all 110 words in the five-copy, 55-second JFK
+regression with zero invalid or overlapping timestamps. `continuation`
+remains the upstream-compatible default; `token-lcs` exposes the Hugging
+Face-style token suffix/prefix merge.
 
 ## Linux quick start
 
@@ -211,8 +234,10 @@ cmake -S . -B build \
 cmake --build build --config Release --parallel
 ```
 
-The default wrapper targets `86;89;120`. For a manual RTX 5090-only build,
-setting `-DCMAKE_CUDA_ARCHITECTURES=120` is supported.
+The default wrapper targets
+`86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real`.
+For a manual RTX 5090-only build, setting
+`-DCMAKE_CUDA_ARCHITECTURES=120-real` is supported.
 
 ## C++ API
 
@@ -229,6 +254,8 @@ int main() {
     options.mode = crisperwhisper::Mode::Verbatim;
     options.language = "en";
     options.word_timestamps = true;
+    options.longform_strategy =
+        crisperwhisper::LongformStrategy::ChunkedLcs;
 
     const auto result = model.transcribe_file("meeting.wav", options);
     std::cout << result.text << '\n';

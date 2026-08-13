@@ -2,9 +2,9 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$BuildDirectory,
     [Parameter(Mandatory = $true)]
-    [ValidateSet("cuda-rtx30-40-50", "cpu-portable", "cpu-avx2")]
+    [ValidateSet("cuda-sm86-sm121", "cpu-portable", "cpu-avx2")]
     [string]$Variant,
-    [string]$Version = "v1.1.1",
+    [string]$Version = "v1.2.0",
     [string]$OutputDirectory = "artifacts"
 )
 
@@ -107,7 +107,7 @@ foreach ($runtimeName in @(
     }
 }
 
-if ($Variant -eq "cuda-rtx30-40-50") {
+if ($Variant -eq "cuda-sm86-sm121") {
     if (-not $env:CUDA_PATH) {
         throw "CUDA_PATH is required to bundle the CUDA runtime."
     }

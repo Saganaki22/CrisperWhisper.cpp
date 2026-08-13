@@ -36,7 +36,7 @@ ARM64 target:
 - Built on Ubuntu 22.04 with a maximum required GLIBC symbol of 2.34
 - Validated on an Orange Pi 5 Pro running Ubuntu 22.04
 
-Windows ARM64 and ARM CUDA/Jetson are not v1.1.1 targets. The repository's
+Windows ARM64 and ARM CUDA/Jetson are not v1.2.0 targets. The repository's
 primary CPU CI target is Ubuntu x86-64; other modern distributions should work
 through the same CMake build.
 
@@ -102,11 +102,16 @@ This creates `.venv/`, installs only NumPy and `huggingface_hub`, downloads
 
 ```text
 models/ggml-crisperwhisper-large-f16.bin
+models/ggml-crisperwhisper-large-f16.bin.metadata.json
 ```
 
 The checkpoint download is approximately 3.1 GB. The converted model is
 approximately 2.9 GB, so allow at least 7 GB of free disk space for the model,
 cache, and conversion output.
+
+Keep the generated `.bin.metadata.json` next to the model. It pins the exact
+upstream revision and supplies the revision-specific alignment heads and token
+suppression list used by v1.2.0.
 
 Choose another checkpoint:
 
@@ -189,9 +194,9 @@ ctest --test-dir build --output-on-failure
 <details>
 <summary><strong>NVIDIA CUDA build</strong></summary>
 
-For the prebuilt universal RTX 30/40/50 package, download and extract
-`crisperwhisper-v1.1.1-linux-x64-cuda-rtx30-40-50.zip`. It bundles the CUDA
-12.8 Runtime, cuBLAS, cuBLASLt, and nvJitLink libraries. A compatible NVIDIA
+For the prebuilt universal SM 86-SM 121 package, download and extract
+`crisperwhisper-v1.2.0-linux-x64-cuda-sm86-sm121.zip`. It bundles the CUDA 13
+runtime, cuBLAS, cuBLASLt, and nvJitLink libraries. A compatible NVIDIA
 driver is required, but the CUDA Toolkit is not:
 
 ```bash
@@ -203,9 +208,10 @@ nvidia-smi
   --language en
 ```
 
-The release executable includes compute capabilities 8.6, 8.9, and 12.0 for
-RTX 30, 40, and 50-series GPUs. The same package also retains an AVX2 CPU
-fallback, selectable with `--cpu`.
+The release executable includes every architecture reported by CUDA 13 from
+SM 86 through SM 121 inclusive: 86, 87, 88, 89, 90, 100, 103, 110, 120, and 121.
+Each target is native device code; redundant per-architecture PTX is omitted.
+The same package also retains an AVX2 CPU fallback, selectable with `--cpu`.
 
 To compile it yourself instead, install a CUDA toolkit compatible with your
 NVIDIA driver using NVIDIA's distribution-specific instructions. Confirm:
@@ -224,8 +230,9 @@ Then build:
 CUDA builds also include a CPU fallback. Select its compatibility profile with
 `--cpu-profile`; `balance` is the default.
 
-The default CUDA build embeds all three common RTX architecture targets so the
-same executable can move between RTX 30, 40, and 50-series systems:
+The default CUDA build embeds every CUDA 13 architecture target from SM 86
+through SM 121 so the same executable can move between supported Ampere, Ada,
+Hopper, and Blackwell systems:
 
 | GPU family | Typical compute capability | CMake architecture |
 | --- | ---: | ---: |
@@ -233,10 +240,11 @@ same executable can move between RTX 30, 40, and 50-series systems:
 | RTX 40 series | 8.9 | `89` |
 | RTX 50 series | 12.0 | `120` |
 
-Building this universal target requires
-[CUDA Toolkit 12.8](https://docs.nvidia.com/cuda/archive/12.8.0/cuda-toolkit-release-notes/index.html)
-or newer because 12.8 introduced `sm_120` compiler support. With an older
-toolkit on a 3090 or 4090 machine, select only that card's architecture:
+Building the complete universal target requires
+[CUDA Toolkit 13.0](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-toolkit-release-notes/index.html)
+or newer. A prebuilt package needs NVIDIA driver 580 or newer but not the
+toolkit. With an older toolkit on a 3090 or 4090 machine, select only that
+card's architecture:
 
 ```bash
 CUDA_ARCHITECTURES=86 ./scripts/build.sh --cuda  # RTX 3090
@@ -249,7 +257,7 @@ Manual RTX 5090 build:
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE=Release \
   -DCRISPERWHISPER_CUDA=ON \
-  -DCMAKE_CUDA_ARCHITECTURES=120 \
+  -DCMAKE_CUDA_ARCHITECTURES=120-real \
   -DCRISPERWHISPER_BUILD_TESTS=ON
 
 cmake --build build --parallel
@@ -344,6 +352,20 @@ Optional supervised word timestamps:
 The normal transcription pass keeps Flash Attention enabled. The timestamp
 flag loads a separate no-Flash alignment context because fused Flash Attention
 does not expose the cross-attention probability matrix.
+
+For repeated speech near a 30-second seam, use the word-LCS strategy:
+
+```bash
+./build/bin/crisper-whisper \
+  -m ./models/ggml-crisperwhisper-large-f16.bin \
+  -f ./meeting.flac \
+  --longform-strategy chunked-lcs \
+  --word-timestamps \
+  --json > transcript-with-words.json
+```
+
+The CLI also supports the upstream-compatible `continuation` default and the
+Hugging Face-style `token-lcs` strategy.
 
 Force CPU at runtime even when the binary includes CUDA:
 
@@ -440,7 +462,7 @@ Configure manually:
 cmake -S . -B build \
   -DCMAKE_BUILD_TYPE=Release \
   -DCRISPERWHISPER_CUDA=ON \
-  -DCMAKE_CUDA_ARCHITECTURES=120
+  -DCMAKE_CUDA_ARCHITECTURES=120-real
 ```
 
 Replace `120` with the target GPU architecture.

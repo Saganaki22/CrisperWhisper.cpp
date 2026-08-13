@@ -5,7 +5,7 @@
 # CrisperWhisper.cpp
 
 [![CI](https://github.com/Saganaki22/CrisperWhisper.cpp/actions/workflows/native.yml/badge.svg?branch=main)](https://github.com/Saganaki22/CrisperWhisper.cpp/actions/workflows/native.yml)
-[![Release](https://img.shields.io/badge/release-v1.1.1-blueviolet)](https://github.com/Saganaki22/CrisperWhisper.cpp/tree/v1.1.1)
+[![Release](https://img.shields.io/badge/release-v1.2.0-blueviolet)](https://github.com/Saganaki22/CrisperWhisper.cpp/tree/v1.2.0)
 [![Paper](https://img.shields.io/badge/arXiv-2607.18934-B31B1B?logo=arxiv)](https://arxiv.org/abs/2607.18934)
 [![GGML Models](https://img.shields.io/badge/Hugging%20Face-GGML%20models-FFD21E?logo=huggingface)](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML)
 [![Official](https://img.shields.io/badge/official-nyrahealth%2FCrisperWhisper-181717?logo=github)](https://github.com/nyrahealth/CrisperWhisper)
@@ -47,7 +47,7 @@ ready-to-run GGML models are available from the link above.
 | CPU-only inference | Portable, balanced AVX2, and native-fast profiles |
 | Verbatim transcription | Supported |
 | Intended/clean transcription | Supported |
-| Audio longer than 30 seconds | Supported |
+| Audio longer than 30 seconds | Continuation, word-LCS, and token-LCS strategies |
 | WAV, MP3, FLAC, Ogg Vorbis | Automatic decode, mono downmix, and 16 kHz resample |
 | Hotword prompts | Supported by compatible Pro checkpoints |
 | Verbatimize task | Supported |
@@ -59,23 +59,24 @@ ready-to-run GGML models are available from the link above.
 
 ## Downloads
 
-[GitHub Releases](https://github.com/Saganaki22/CrisperWhisper.cpp/releases/tag/v1.1.1)
+[GitHub Releases](https://github.com/Saganaki22/CrisperWhisper.cpp/releases/tag/v1.2.0)
 contains the native runtime archives; model weights are downloaded separately
 from [Hugging Face](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML).
 
 | Package | Intended system |
 | --- | --- |
-| `crisperwhisper-v1.1.1-windows-x64-cuda-rtx30-40-50.zip` | RTX 3090, 4090, 5090, and compatible NVIDIA GPUs; includes CPU fallback |
-| `crisperwhisper-v1.1.1-linux-x64-cuda-rtx30-40-50.zip` | Ubuntu 22.04+ x64 with an RTX 30, 40, or 50-series GPU; includes CUDA runtime libraries and CPU fallback |
-| `crisperwhisper-v1.1.1-windows-x64-cpu-portable.zip` | Broad x64 CPU compatibility |
-| `crisperwhisper-v1.1.1-windows-x64-cpu-avx2.zip` | Faster general build for AVX2-capable x64 CPUs |
-| `crisperwhisper-v1.1.1-linux-x64-cpu-portable.zip` | Broad Linux x64 CPU compatibility |
-| `crisperwhisper-v1.1.1-linux-x64-cpu-avx2.zip` | Faster Linux build for AVX2-capable x64 CPUs |
-| `crisperwhisper-v1.1.1-linux-arm64-cpu-portable.zip` | Ubuntu 22.04+ ARM64 CPU build, validated on an Orange Pi 5 Pro |
+| `crisperwhisper-v1.2.0-windows-x64-cuda-sm86-sm121.zip` | CUDA 13-supported NVIDIA GPUs from SM 86 through SM 121; includes CPU fallback |
+| `crisperwhisper-v1.2.0-linux-x64-cuda-sm86-sm121.zip` | Ubuntu 22.04+ x64 with a CUDA 13-supported NVIDIA GPU from SM 86 through SM 121; includes CUDA runtime libraries and CPU fallback |
+| `crisperwhisper-v1.2.0-windows-x64-cpu-portable.zip` | Broad x64 CPU compatibility |
+| `crisperwhisper-v1.2.0-windows-x64-cpu-avx2.zip` | Faster general build for AVX2-capable x64 CPUs |
+| `crisperwhisper-v1.2.0-linux-x64-cpu-portable.zip` | Broad Linux x64 CPU compatibility |
+| `crisperwhisper-v1.2.0-linux-x64-cpu-avx2.zip` | Faster Linux build for AVX2-capable x64 CPUs |
+| `crisperwhisper-v1.2.0-linux-arm64-cpu-portable.zip` | Ubuntu 22.04+ ARM64 CPU build, validated on an Orange Pi 5 Pro |
 
-The Linux CUDA ZIP bundles the CUDA 12.8 Runtime, cuBLAS, cuBLASLt, and
+The CUDA ZIPs bundle the CUDA 13 Runtime, cuBLAS, cuBLASLt, and
 nvJitLink user-space libraries. It needs a compatible NVIDIA driver but does
-not require the CUDA Toolkit, Docker, or virtualization. No model file is
+not require the CUDA Toolkit, Docker, or virtualization. NVIDIA driver 580 or
+newer is required for CUDA 13.x. No model file is
 duplicated inside a GitHub archive.
 
 ## RTX 5090 benchmark
@@ -85,15 +86,16 @@ settings. Lower time and RTF are better.
 
 | Scenario | Native C++/ggml | Python/Transformers | Speedup | Native faster |
 | --- | ---: | ---: | ---: | ---: |
-| Fresh process + 11s audio | 3.586 s | 14.297 s | 3.99x | 299% |
-| Warm 11s audio | 0.462 s | 1.952 s | 4.23x | 323% |
-| Warm synthetic 55s audio | 2.065 s | 6.190 s | 3.00x | 200% |
+| Fresh process + 11s audio | 3.605 s | 21.745 s | 6.03x | 503% |
+| Warm 11s audio | 0.541 s | 1.921 s | 3.55x | 255% |
+| Warm synthetic 55s audio | 5.703 s | 23.927 s | 4.20x | 320% |
 
 “Native faster” is calculated as `(Python time / native time - 1) × 100`.
 
 The 55-second input repeats the bundled [`samples/jfk.wav`](samples/jfk.wav)
 from whisper.cpp; it is a reproducible timing workload, not a natural
-long-form quality sample. All rows had exact normalized transcript agreement.
+long-form quality sample. The short transcript matched exactly; the synthetic
+long-form comparison measured 4.5% WER.
 See [BENCHMARKS.md](BENCHMARKS.md) for model-load times, RTF, methodology,
 caveats, and raw measurements.
 
@@ -164,6 +166,15 @@ Optional supervised word timestamps:
 crisper-whisper -m MODEL.bin -f meeting.mp3 --word-timestamps --json
 ```
 
+For long recordings with repeated phrases near a 30-second boundary, select
+the independently decoded word-LCS stitcher:
+
+```text
+crisper-whisper -m MODEL.bin -f meeting.wav \
+  --longform-strategy chunked-lcs \
+  --word-timestamps --json
+```
+
 The normal path keeps GGML Flash Attention enabled. Word timestamps lazily
 load a separate alignment context and run one additional teacher-forced
 no-Flash pass because fused Flash Attention does not expose the
@@ -214,6 +225,7 @@ Nyra's original resources:
 | Option | Meaning |
 | --- | --- |
 | `-m, --model PATH` | Converted CrisperWhisper ggml model |
+| `--model-metadata PATH` | Override the automatically discovered `MODEL.bin.metadata.json` sidecar |
 | `-f, --file PATH` | WAV, MP3, FLAC, or Ogg; automatically converted in memory to mono 16 kHz |
 
 ### Recognition
@@ -232,6 +244,7 @@ Nyra's original resources:
 
 | Option | Default | Meaning |
 | --- | ---: | --- |
+| `--longform-strategy NAME` | `continuation` | `continuation`, `chunked-lcs`, or `token-lcs` |
 | `--chunk-seconds N` | `30` | Encoder window, maximum 30 seconds |
 | `--stride-seconds N` | `26` | Window advance |
 | `--context-words N` | `12` | Confirmed words supplied to the next window |
@@ -283,12 +296,19 @@ together at
 Download the `.bin` you want into `models/`; you do not need Python or the
 conversion step when using one of these files.
 
-| Converted model | Download |
-| --- | --- |
-| Small | [`ggml-crisperwhisper-small-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-small-f16.bin?download=true) |
-| Medium | [`ggml-crisperwhisper-medium-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-medium-f16.bin?download=true) |
-| Turbo | [`ggml-crisperwhisper-turbo-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-turbo-f16.bin?download=true) |
-| Large | [`ggml-crisperwhisper-large-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-large-f16.bin?download=true) |
+| Converted model | Upstream revision | Download |
+| --- | --- | --- |
+| Small | `57750c4` | [`ggml-crisperwhisper-small-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-small-f16.bin?download=true) |
+| Medium | `cc01b03` | [`ggml-crisperwhisper-medium-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-medium-f16.bin?download=true) |
+| Turbo | `831f87e` | [`ggml-crisperwhisper-turbo-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-turbo-f16.bin?download=true) |
+| Large | `f4334f6` | [`ggml-crisperwhisper-large-f16.bin`](https://huggingface.co/drbaph/CrisperWhisper2.0-GGML/resolve/main/ggml-crisperwhisper-large-f16.bin?download=true) |
+
+Download the adjacent `MODEL.bin.metadata.json` file with each refreshed
+model. v1.2.0 discovers it automatically and uses the exact alignment heads,
+suppression list, source repository, and immutable upstream revision recorded
+at conversion time. A model converted by the setup scripts writes this sidecar
+next to the `.bin` automatically. Legacy July 2026 conversions still load with
+their built-in fallback settings.
 
 The standard small, medium, turbo, and large models remain subject to Nyra's
 [Non-Commercial Research License](https://huggingface.co/nyralabs/CrisperWhisper2.0_large/blob/main/LICENSE.md).
@@ -301,6 +321,7 @@ The default setup scripts download
 ```text
 models/
   ggml-crisperwhisper-large-f16.bin
+  ggml-crisperwhisper-large-f16.bin.metadata.json
 ```
 
 The Hugging Face download is approximately 3.1 GB. The converted F16 model is
@@ -368,7 +389,7 @@ Known-good requirements:
 | CMake | 3.20 or newer |
 | Python | 3.10+; 3.12 recommended for conversion |
 | NVIDIA driver | Required for CUDA inference |
-| CUDA Toolkit | 12.8+ to build the default RTX 30/40/50 universal target |
+| CUDA Toolkit | 13.0+ to build every supported target from SM 86 through SM 121 |
 
 CUDA:
 
@@ -405,17 +426,21 @@ The wrapper loads the Visual Studio 2022 x64 compiler environment and uses
 Visual Studio's bundled Ninja. This allows CMake to drive `nvcc` without
 requiring CUDA's optional Visual Studio extension.
 
-The default release target is `86;89;120`, producing one binary for RTX 3090,
-RTX 4090, and RTX 5090-class GPUs. Use `-CudaArchitectures` to make a narrower
-custom build. [CUDA 12.8](https://docs.nvidia.com/cuda/archive/12.8.0/cuda-toolkit-release-notes/index.html)
-was the first toolkit with `sm_120` compiler support; with an older toolkit,
-target only the architecture it supports.
+The default release target is
+`86-real;87-real;88-real;89-real;90-real;100-real;103-real;110-real;120-real;121-real`:
+native device code for every architecture CUDA 13 reports between SM 86 and
+SM 121 inclusive. This covers RTX 3090, RTX 4090, RTX 5090, and the supported
+workstation/data-center architectures in between without embedding redundant
+PTX for every target. Use
+`-CudaArchitectures` to make a narrower custom build. CUDA 13 is required for
+the complete universal list; with an older toolkit, target only architectures
+reported by `nvcc --list-gpu-code`.
 
 ```powershell
 # Examples for a smaller GPU-specific build.
 .\scripts\build.ps1 -CudaArchitectures "86"  # RTX 3090
 .\scripts\build.ps1 -CudaArchitectures "89"  # RTX 4090
-.\scripts\build.ps1 -CudaArchitectures "120" # RTX 5090 (CUDA 12.8+)
+.\scripts\build.ps1 -CudaArchitectures "120-real" # RTX 5090
 ```
 
 </details>
@@ -457,7 +482,7 @@ CUDA-toolkit, compiler-compatibility, and troubleshooting instructions.
 </details>
 
 <details>
-<summary><strong>Long-audio continuation</strong></summary>
+<summary><strong>Long-audio strategies and boundary safety</strong></summary>
 
 Whisper-family encoders process at most 30 seconds at once. CrisperWhisper was
 trained with a conditional-continuation prompt:
@@ -466,7 +491,7 @@ trained with a conditional-continuation prompt:
 [mode tags] <ctx> confirmed words from the previous window <ectx>
 ```
 
-The native runtime follows that design:
+The default `continuation` strategy follows that design:
 
 1. Decode a 30-second window.
 2. Confirm its safe words, leaving a small boundary tail to be re-covered.
@@ -474,7 +499,19 @@ The native runtime follows that design:
 4. Put the last 12 confirmed words in the next decoder prompt.
 5. Continue until the end of the recording.
 
-This does not naively concatenate overlapping model output:
+Two additional strategies decode every overlapping chunk independently:
+
+| Strategy | Stitching | Best use |
+| --- | --- | --- |
+| `continuation` | Supplies the last 12 confirmed words to the next chunk | Default; follows CrisperWhisper training and usually gives the best natural boundary context |
+| `chunked-lcs` | Longest common contiguous word sequence in the overlap | Recommended when speech repeats near a boundary; preserves the five-copy JFK regression exactly |
+| `token-lcs` | Hugging Face-style token suffix/prefix alignment | Compatibility and token-level experimentation; repeated passages can be inherently ambiguous |
+
+All three work with or without `--word-timestamps`. The two LCS paths use the
+same independently generated tokens in both cases; requesting timestamps adds
+only the supervised alignment pass.
+
+The timestamp output is not a naive concatenation:
 
 - With `--word-timestamps`, the 26-second stride is an ownership cutoff.
   Words beginning in a chunk's trailing overlap are emitted by the next
@@ -484,10 +521,12 @@ This does not naively concatenate overlapping model output:
   is never removed merely because its text matches an earlier passage.
 - Emitted word times are clamped and monotonized, so `start <= end` and a
   later word never begins before the previous emitted word ends.
-- Without word timestamps, the fixed boundary tail remains as a fallback and
-  a normalized text seam matcher removes exact repeated sequences.
+- Without word timestamps, continuation uses its fixed boundary tail and text
+  seam fallback. LCS strategies use the same word/token stitch decision as
+  their timestamped form.
 
-The bundled 55-second repeated-JFK regression returns all five repetitions
+With `--longform-strategy chunked-lcs`, the bundled 55-second repeated-JFK
+regression returns all five repetitions
 (110 timed words across two chunks), with zero invalid timestamps, zero
 overlapping adjacent word pairs, zero adjacent text/timestamp duplicates, and
 no missing chunk-boundary passage.
@@ -559,14 +598,16 @@ Audio file
       -> ggml encoder on CPU/CUDA
         -> CrisperWhisper custom decoder prompt
           -> native greedy autoregressive decode
-            -> continuation stitching
+            -> selected continuation / word-LCS / token-LCS stitching
               -> text or JSON
 ```
 
 ```text
 include/crisperwhisper.h        Public C++ API
 src/crisperwhisper.cpp          Prompting, inference, long audio
+src/longform.cpp                Word-LCS and token-LCS seam algorithms
 src/audio.cpp                   Native audio decode/resample
+src/model_metadata.cpp          Revision-aware conversion sidecar loader
 src/word_timing.cpp             Supervised cross-attention word alignment
 src/main.cpp                    CLI
 tools/convert_hf_to_ggml.py     One-time safetensors converter
@@ -595,13 +636,14 @@ Implemented natively:
 - Verbatimize prompt construction
 - Hotword prompt construction
 - Long-audio continuation
+- Independent word-LCS and token-LCS long-audio stitching
 - Default token suppression
 - F16 ggml conversion
 - CUDA and CPU backends
 - Native audio decode/resample
 - JSON results and per-chunk metadata
 - Opt-in supervised cross-attention word timestamps
-- Timestamp-aware overlap ownership and seam deduplication
+- Timestamp-aware overlap ownership and LCS seam deduplication
 
 Still to port from Nyra's Python package:
 
@@ -636,8 +678,9 @@ the Turbo GGML model and run the 55-second, five-repetition timestamped JFK
 regression before packaging. Linux release jobs reject binaries requiring
 newer than GLIBC 2.35 and statically link the GNU C++ runtime. The ARM64 ZIP
 has also been validated on an Orange Pi 5 Pro running Ubuntu 22.04. Windows
-ARM64 and ARM CUDA/Jetson are not supported in v1.1.1. The Windows and Linux
-CUDA ZIPs are built for compute capabilities 8.6, 8.9, and 12.0. Hosted CI
+Windows ARM64 and ARM CUDA/Jetson are not supported in v1.2.0. The Windows and
+Linux CUDA ZIPs contain native device code for SM 86, 87, 88, 89, 90, 100,
+103, 110, 120, and 121. Hosted CI
 verifies compilation, unit tests, dependency bundling, ABI compatibility, and
 CLI startup; runtime inference should also be tested on the intended GPU
 because the hosted runners do not provide an NVIDIA GPU.
@@ -648,7 +691,8 @@ A functional model test should verify:
 - All custom mode/context/hotword markers load.
 - Verbatim and intended prompts produce distinct output on the same audio.
 - Short audio completes without timestamp/control tokens in output.
-- Long audio returns ordered chunk metadata with continuation context.
+- Long audio returns ordered chunk metadata and the selected strategy.
+- The repeated-JFK regression returns 110 words with `chunked-lcs`.
 - `--json` output parses as valid JSON.
 
 </details>

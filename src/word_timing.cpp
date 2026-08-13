@@ -51,11 +51,6 @@ bool is_space_piece(const int token_id, const std::string & piece) {
     return token_id == kSpaceToken || piece == " ";
 }
 
-struct WordGroups {
-    std::vector<std::vector<std::size_t>> token_indices;
-    std::vector<std::string> text;
-};
-
 std::string trim_copy(const std::string & text) {
     const auto begin = text.find_first_not_of(" \t\r\n");
     if (begin == std::string::npos) {
@@ -65,11 +60,11 @@ std::string trim_copy(const std::string & text) {
     return text.substr(begin, end - begin + 1);
 }
 
-WordGroups group_tokens_into_words(
+TokenWordGroups group_tokens_into_words_impl(
     const std::vector<int> & token_ids,
     const std::vector<std::string> & pieces
 ) {
-    WordGroups result;
+    TokenWordGroups result;
     std::vector<std::size_t> current_indices;
     std::string current_text;
 
@@ -395,6 +390,18 @@ void split_short_gaps(std::vector<AlignedWord> & words) {
 
 } // namespace
 
+TokenWordGroups group_tokens_into_words(
+    const std::vector<int> & token_ids,
+    const std::vector<std::string> & token_pieces
+) {
+    if (token_ids.size() != token_pieces.size()) {
+        throw std::invalid_argument(
+            "token ids and token pieces must be one-to-one"
+        );
+    }
+    return group_tokens_into_words_impl(token_ids, token_pieces);
+}
+
 std::size_t duplicate_prefix_words(
     const std::vector<std::string> & confirmed,
     const std::vector<std::string> & current,
@@ -523,7 +530,7 @@ std::vector<AlignedWord> extract_word_timings(
         return {};
     }
 
-    const WordGroups groups =
+    const TokenWordGroups groups =
         group_tokens_into_words(token_ids, token_pieces);
     if (groups.token_indices.empty()) {
         return {};

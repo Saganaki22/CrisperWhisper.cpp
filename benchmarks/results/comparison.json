@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-07-27T15:18:22.063248+00:00",
+  "generated_utc": "2026-08-13T20:33:24.440439+00:00",
   "platform": "Windows-11-10.0.26200-SP0",
   "python": "3.12.10",
   "configuration": {
@@ -16,66 +16,66 @@
     "warmup_runs": 1
   },
   "cold_start": {
-    "cpp_process_seconds": 3.5856970000022557,
-    "python_process_seconds": 14.297223999994458,
-    "cpp_model_load_seconds": 2.7590099,
-    "python_model_load_seconds": 8.235646000000997,
-    "cpp_speedup": 3.9872928471048903,
+    "cpp_process_seconds": 3.6052524000115227,
+    "python_process_seconds": 21.744886500004213,
+    "cpp_model_load_seconds": 2.6492583,
+    "python_model_load_seconds": 15.051347700005863,
+    "cpp_speedup": 6.031446369728432,
     "raw": {
       "cpp": [
         {
-          "process_seconds": 3.445318500002031,
-          "model_load_seconds": 2.6641898,
+          "process_seconds": 4.167902400018647,
+          "model_load_seconds": 2.618456,
           "payload": {
             "engine": "cpp-ggml-cuda",
-            "model_load_seconds": 2.6641898,
+            "model_load_seconds": 2.618456,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 0.4542489,
-                "processing_seconds": 0.4537928,
+                "call_seconds": 0.5573401,
+                "processing_seconds": 0.5560842,
                 "duration_seconds": 11,
-                "rtf": 0.0412953545,
+                "rtf": 0.0506672818,
                 "chunks": 1,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
         },
         {
-          "process_seconds": 3.5856970000022557,
-          "model_load_seconds": 2.7590099,
+          "process_seconds": 3.5905395000008866,
+          "model_load_seconds": 2.6562777,
           "payload": {
             "engine": "cpp-ggml-cuda",
-            "model_load_seconds": 2.7590099,
+            "model_load_seconds": 2.6562777,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 0.5140608,
-                "processing_seconds": 0.5135581,
+                "call_seconds": 0.5571087,
+                "processing_seconds": 0.5557945,
                 "duration_seconds": 11,
-                "rtf": 0.0467328,
+                "rtf": 0.0506462455,
                 "chunks": 1,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
         },
         {
-          "process_seconds": 3.6660138000006555,
-          "model_load_seconds": 2.7978237,
+          "process_seconds": 3.6052524000115227,
+          "model_load_seconds": 2.6492583,
           "payload": {
             "engine": "cpp-ggml-cuda",
-            "model_load_seconds": 2.7978237,
+            "model_load_seconds": 2.6492583,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 0.5529535,
-                "processing_seconds": 0.5524883,
+                "call_seconds": 0.574909,
+                "processing_seconds": 0.5734841,
                 "duration_seconds": 11,
-                "rtf": 0.0502685,
+                "rtf": 0.0522644545,
                 "chunks": 1,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
@@ -83,64 +83,64 @@
       ],
       "python": [
         {
-          "process_seconds": 14.297223999994458,
-          "model_load_seconds": 8.261150199992699,
+          "process_seconds": 20.99015159998089,
+          "model_load_seconds": 14.850878900004318,
           "payload": {
             "engine": "python-transformers-cuda",
             "torch_version": "2.11.0+cu130",
             "cuda_version": "13.0",
-            "model_load_seconds": 8.261150199992699,
+            "model_load_seconds": 14.850878900004318,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 2.6141446999972686,
-                "processing_seconds": 2.605,
+                "call_seconds": 2.6116611000034027,
+                "processing_seconds": 2.603,
                 "duration_seconds": 11.0,
-                "rtf": 0.23764951818156987,
+                "rtf": 0.2374237363639457,
                 "chunks": 0,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
         },
         {
-          "process_seconds": 14.280875900003593,
-          "model_load_seconds": 8.203840000001946,
+          "process_seconds": 21.99924319999991,
+          "model_load_seconds": 15.252524799987441,
           "payload": {
             "engine": "python-transformers-cuda",
             "torch_version": "2.11.0+cu130",
             "cuda_version": "13.0",
-            "model_load_seconds": 8.203840000001946,
+            "model_load_seconds": 15.252524799987441,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 2.6950300999887986,
-                "processing_seconds": 2.684,
+                "call_seconds": 3.0420518000028096,
+                "processing_seconds": 3.032,
                 "duration_seconds": 11.0,
-                "rtf": 0.24500273636261805,
+                "rtf": 0.27655016363661905,
                 "chunks": 0,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
         },
         {
-          "process_seconds": 14.298977300000843,
-          "model_load_seconds": 8.235646000000997,
+          "process_seconds": 21.744886500004213,
+          "model_load_seconds": 15.051347700005863,
           "payload": {
             "engine": "python-transformers-cuda",
             "torch_version": "2.11.0+cu130",
             "cuda_version": "13.0",
-            "model_load_seconds": 8.235646000000997,
+            "model_load_seconds": 15.051347700005863,
             "warmup_runs": 0,
             "runs": [
               {
-                "call_seconds": 2.568285700006527,
-                "processing_seconds": 2.558,
+                "call_seconds": 3.0064340000099037,
+                "processing_seconds": 2.996,
                 "duration_seconds": 11.0,
-                "rtf": 0.23348051818241153,
+                "rtf": 0.2733121818190822,
                 "chunks": 0,
-                "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+                "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
               }
             ]
           }
@@ -150,22 +150,22 @@
   },
   "warm_short": {
     "cpp": {
-      "seconds": 0.4615985,
-      "processing_seconds": 0.4612224,
-      "rtf": 0.0419635,
+      "seconds": 0.5407425,
+      "processing_seconds": 0.5401521,
+      "rtf": 0.0491584091,
       "duration": 11,
-      "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+      "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
       "chunks": 1
     },
     "python": {
-      "seconds": 1.9518405999988317,
-      "processing_seconds": 1.952,
-      "rtf": 0.17744005454534834,
+      "seconds": 1.9205416000040714,
+      "processing_seconds": 1.92,
+      "rtf": 0.17459469090946103,
       "duration": 11.0,
-      "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+      "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
       "chunks": 0
     },
-    "cpp_speedup": 4.228437917365051,
+    "cpp_speedup": 3.551674965448566,
     "agreement": {
       "normalized_exact": true,
       "word_error_rate": 0.0
@@ -173,48 +173,48 @@
     "raw": {
       "cpp": {
         "engine": "cpp-ggml-cuda",
-        "model_load_seconds": 2.705173,
+        "model_load_seconds": 3.0678029,
         "warmup_runs": 1,
         "runs": [
           {
-            "call_seconds": 0.4671764,
-            "processing_seconds": 0.4665004,
+            "call_seconds": 0.5392142,
+            "processing_seconds": 0.5385792,
             "duration_seconds": 11,
-            "rtf": 0.0424705818,
+            "rtf": 0.0490194727,
             "chunks": 1,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 0.4677975,
-            "processing_seconds": 0.4672004,
+            "call_seconds": 0.5490316,
+            "processing_seconds": 0.5482945,
             "duration_seconds": 11,
-            "rtf": 0.0425270455,
+            "rtf": 0.0499119636,
             "chunks": 1,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 0.4593013,
-            "processing_seconds": 0.4583094,
+            "call_seconds": 0.5395236,
+            "processing_seconds": 0.5383225,
             "duration_seconds": 11,
-            "rtf": 0.0417546636,
+            "rtf": 0.0490476,
             "chunks": 1,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 0.4539146,
-            "processing_seconds": 0.4531791,
+            "call_seconds": 0.5407425,
+            "processing_seconds": 0.5401521,
             "duration_seconds": 11,
-            "rtf": 0.0412649636,
+            "rtf": 0.0491584091,
             "chunks": 1,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 0.4615985,
-            "processing_seconds": 0.4612224,
+            "call_seconds": 0.552818,
+            "processing_seconds": 0.5523761,
             "duration_seconds": 11,
-            "rtf": 0.0419635,
+            "rtf": 0.0502561818,
             "chunks": 1,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           }
         ]
       },
@@ -222,48 +222,48 @@
         "engine": "python-transformers-cuda",
         "torch_version": "2.11.0+cu130",
         "cuda_version": "13.0",
-        "model_load_seconds": 8.530549199989764,
+        "model_load_seconds": 15.064872799994191,
         "warmup_runs": 1,
         "runs": [
           {
-            "call_seconds": 1.9705071000062162,
-            "processing_seconds": 1.97,
+            "call_seconds": 1.9328282000205945,
+            "processing_seconds": 1.933,
             "duration_seconds": 11.0,
-            "rtf": 0.1791370090914742,
+            "rtf": 0.17571165454732676,
             "chunks": 0,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 1.9659883999993326,
-            "processing_seconds": 1.966,
+            "call_seconds": 1.898001599998679,
+            "processing_seconds": 1.898,
             "duration_seconds": 11.0,
-            "rtf": 0.17872621818175752,
+            "rtf": 0.17254559999987992,
             "chunks": 0,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 1.9518405999988317,
-            "processing_seconds": 1.952,
+            "call_seconds": 1.9303802000067662,
+            "processing_seconds": 1.93,
             "duration_seconds": 11.0,
-            "rtf": 0.17744005454534834,
+            "rtf": 0.1754891090915242,
             "chunks": 0,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 1.092399999994086,
-            "processing_seconds": 1.092,
+            "call_seconds": 1.9205416000040714,
+            "processing_seconds": 1.92,
             "duration_seconds": 11.0,
-            "rtf": 0.09930909090855328,
+            "rtf": 0.17459469090946103,
             "chunks": 0,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 1.0475197000050684,
-            "processing_seconds": 1.047,
+            "call_seconds": 1.8938666000030935,
+            "processing_seconds": 1.894,
             "duration_seconds": 11.0,
-            "rtf": 0.0952290636368244,
+            "rtf": 0.17216969090937215,
             "chunks": 0,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           }
         ]
       }
@@ -271,55 +271,55 @@
   },
   "warm_longform": {
     "cpp": {
-      "seconds": 2.0650281,
-      "processing_seconds": 2.0625953,
-      "rtf": 0.0375459655,
+      "seconds": 5.7025977,
+      "processing_seconds": 5.7000595,
+      "rtf": 0.103683595,
       "duration": 55,
-      "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+      "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
       "chunks": 2
     },
     "python": {
-      "seconds": 6.190192499998375,
-      "processing_seconds": 6.19,
-      "rtf": 0.112548954545425,
+      "seconds": 23.92732889999752,
+      "processing_seconds": 23.927,
+      "rtf": 0.43504234363631855,
       "duration": 55.0,
-      "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+      "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
       "chunks": 2
     },
-    "cpp_speedup": 2.997631121822688,
+    "cpp_speedup": 4.195864789830347,
     "agreement": {
-      "normalized_exact": true,
-      "word_error_rate": 0.0
+      "normalized_exact": false,
+      "word_error_rate": 0.045454545454545456
     },
     "raw": {
       "cpp": {
         "engine": "cpp-ggml-cuda",
-        "model_load_seconds": 2.705038,
+        "model_load_seconds": 2.6602977,
         "warmup_runs": 1,
         "runs": [
           {
-            "call_seconds": 2.075352,
-            "processing_seconds": 2.0729343,
+            "call_seconds": 5.7035423,
+            "processing_seconds": 5.7002615,
             "duration_seconds": 55,
-            "rtf": 0.0377336727,
+            "rtf": 0.103700769,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 2.0650281,
-            "processing_seconds": 2.0625953,
+            "call_seconds": 5.6614874,
+            "processing_seconds": 5.6589591,
             "duration_seconds": 55,
-            "rtf": 0.0375459655,
+            "rtf": 0.102936135,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 2.0565265,
-            "processing_seconds": 2.0540539,
+            "call_seconds": 5.7025977,
+            "processing_seconds": 5.7000595,
             "duration_seconds": 55,
-            "rtf": 0.0373913909,
+            "rtf": 0.103683595,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           }
         ]
       },
@@ -327,32 +327,32 @@
         "engine": "python-transformers-cuda",
         "torch_version": "2.11.0+cu130",
         "cuda_version": "13.0",
-        "model_load_seconds": 5.862743999998202,
+        "model_load_seconds": 15.219113700004527,
         "warmup_runs": 1,
         "runs": [
           {
-            "call_seconds": 6.158651600009762,
-            "processing_seconds": 6.159,
+            "call_seconds": 24.007312300003832,
+            "processing_seconds": 24.007,
             "duration_seconds": 55.0,
-            "rtf": 0.11197548363654113,
+            "rtf": 0.43649658727279694,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 6.190192499998375,
-            "processing_seconds": 6.19,
+            "call_seconds": 23.92732889999752,
+            "processing_seconds": 23.927,
             "duration_seconds": 55.0,
-            "rtf": 0.112548954545425,
+            "rtf": 0.43504234363631855,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           },
           {
-            "call_seconds": 6.222817400004715,
-            "processing_seconds": 6.223,
+            "call_seconds": 23.738014600006863,
+            "processing_seconds": 23.738,
             "duration_seconds": 55.0,
-            "rtf": 0.11314213454554027,
+            "rtf": 0.43160026545467023,
             "chunks": 2,
-            "text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
+            "text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so, my fellow Americans, ask not what your country can do for you, ask what your can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country. And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country."
           }
         ]
       }
