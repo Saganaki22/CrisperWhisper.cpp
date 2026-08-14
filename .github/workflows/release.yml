@@ -252,7 +252,7 @@ jobs:
           method: network
           sub-packages: >-
             ["nvcc", "cudart", "cublas", "cublas_dev", "thrust",
-            "nvjitlink"]
+            "nvjitlink", "crt", "nvvm", "nvptxcompiler"]
           use-github-cache: false
           use-local-cache: false
           log-file-suffix: windows-cuda-13.0.2
@@ -260,6 +260,11 @@ jobs:
       - name: Build and test CUDA release
         shell: pwsh
         run: |
+          $hostConfig = Join-Path $env:CUDA_PATH "include\crt\host_config.h"
+          if (-not (Test-Path -LiteralPath $hostConfig)) {
+            throw "CUDA compiler support header is missing: $hostConfig"
+          }
+          nvcc --version
           ./scripts/build.ps1 `
             -BuildDirectory build `
             -Configuration Release `
